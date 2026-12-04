@@ -109,7 +109,7 @@ export default function TradebookImportModal({ members = [], api, onClose, onDon
       {step === "upload" && (
         <>
           <div style={{ display: "flex", gap: ".4rem", marginBottom: ".7rem" }}>
-            {Object.entries(MODES).map(([k, m]) => (
+            {Object.keys(MODES).map((k) => (
               <button key={k} className={kind === k ? "btns" : "btnc"} onClick={() => { setKind(k); setFile(null); setError(""); setMap(null); setResolutions({}); }}>{k === "tradebook" ? "Tradebook (exact)" : "Holdings (average cost)"}</button>
             ))}
           </div>

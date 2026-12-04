@@ -139,7 +139,7 @@ export async function fetchSuggestions(userId, { limit = 40 } = {}) {
     const { error: insErr } = await supabase.from("corporate_actions").insert(found);
     if (insErr) throw new Error(insErr.message);
   }
-  return { added: found.length, checked, suggestions: found.map(({ user_id, ...rest }) => rest) };
+  return { added: found.length, checked, suggestions: found.map((f) => { const rest = { ...f }; delete rest.user_id; return rest; }) };
 }
 
 export { ratioFromFactor };
