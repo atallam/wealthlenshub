@@ -114,3 +114,11 @@ INFY,INE009A01021,2022-03-10,NSE,EQ,EQ,buy,false,10,1480,T1,O1
     expect(p.symbols[0]).toMatchObject({ reconcile: "explained", replaces_estimates: true, cost_basis: "exact" });
   });
 });
+
+describe("mutual-fund holdings file", () => {
+  it("reads scheme name / ISIN / units / average NAV", () => {
+    const r = parseHoldingsStatement("Scheme Name,ISIN,Units,Avg NAV\nParag Parikh Flexi Cap Fund,INF879O01027,120.5,55.25\n");
+    expect(r.rows).toHaveLength(1);
+    expect(r.rows[0]).toMatchObject({ isin: "INF879O01027", qty: 120.5, avg: 55.25 });
+  });
+});

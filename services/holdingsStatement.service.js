@@ -14,7 +14,7 @@ import { actionsFor } from "../lib/corporateActions.js";
 import { parseHoldingsStatement, planHoldingsStatementImport } from "../lib/holdingsStatement.js";
 
 const txnId = () => "t_" + randomUUID().replace(/-/g, "").slice(0, 16);
-const EQUITY_TYPES = ["IN_STOCK", "IN_ETF"];
+const EQUITY_TYPES = ["IN_STOCK", "IN_ETF", "MF"];   // MF funds match by ISIN, so a Groww / Coin / Kuvera holdings file works too
 const bad = (msg, status = 400) => { const e = new Error(msg); e.status = status; return e; };
 const holdingOptions = (hs) => hs.slice(0, 300).map((h) => ({ id: h.id, name: h.name, ticker: h.ticker, member_id: h.member_id }));
 const chunk = (arr, n) => Array.from({ length: Math.ceil(arr.length / n) }, (_, i) => arr.slice(i * n, i * n + n));
