@@ -10,6 +10,8 @@ import { MaturedFDBanner, STALE_DEFAULTS, computeStale } from "./holdingsParts.j
 import HoldingsDesktopTable from "./HoldingsDesktopTable.jsx";
 import HoldingsMobileList from "./HoldingsMobileList.jsx";
 import StaleHoldingsBanner from "./StaleHoldingsBanner.jsx";
+import CostBasisHealthPanel from "./CostBasisHealthPanel.jsx";
+import CorporateActionsModal from "./CorporateActionsModal.jsx";
 
 export default function HoldingsTab({
   // Data
@@ -65,6 +67,7 @@ export default function HoldingsTab({
   const ST = { ...STALE_DEFAULTS, ...(staleThresholds || {}) };
 
   const [costBasisHolding, setCostBasisHolding] = useState(null);
+  const [showCorpActions, setShowCorpActions] = useState(false);
   const [concallHolding, setConcallHolding] = useState(null);
   const [alertHolding,   setAlertHolding]   = useState(null);
   const [showStaleOnly, setShowStaleOnly] = useState(false);
@@ -202,6 +205,9 @@ export default function HoldingsTab({
         fmtNative={fmtNative} valNativeCache={valNativeCache} />
       {/* ── Stale Holdings Nudge Banner ── */}
       {<StaleHoldingsBanner {...{ ST, setFilterType, setShowStaleOnly, showStaleOnly, staleH }} />}
+      {/* ── Cost-basis health (how much of the Indian portfolio has a trustworthy cost) ── */}
+      <CostBasisHealthPanel holdings={visH} valueOf={(h) => valINRCache[h.id] || 0} demoMode={demoMode}
+        onSetCost={setCostBasisHolding} onImport={() => setShowImportHub(true)} onCorpActions={() => setShowCorpActions(true)} />
 
       <div className="tbar">
         <div className={`fchip${filterType==="ALL"?" act":""}`} onClick={()=>{setFilterType("ALL");setShowStaleOnly(false);}}>All</div>
@@ -265,6 +271,15 @@ export default function HoldingsTab({
       <div style={{marginTop:"1rem",padding:".75rem 1rem",background:"var(--bg-muted)",borderRadius:8,fontSize:".72rem",color:"var(--text-dim)",lineHeight:1.6}}>
         <strong style={{color:"var(--text)"}}>Live prices:</strong> Add NSE ticker (e.g. <code style={{color:"#c9a84c"}}>RELIANCE</code>) or AMFI scheme code (e.g. <code style={{color:"#c9a84c"}}>119551</code>) when adding a holding, then click <strong style={{color:"var(--text)"}}>⟳ Live Prices</strong> to auto-fetch. 📎 button attaches contract notes, statements, or receipts to any holding.
       </div>
+
+      {showCorpActions && (
+        <CorporateActionsModal
+          holdings={visH}
+          api={api}
+          onClose={()=>setShowCorpActions(false)}
+          onChanged={async()=>{ const hlds = await api("/api/holdings"); setHoldings(hlds || []); }}
+        />
+      )}
 
       {costBasisHolding && (
         <CostBasisModal

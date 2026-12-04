@@ -7,7 +7,7 @@ import { supabase } from "../../supabase.js";
 
 const inr = (v, d = 0) => `₹${Number(v || 0).toLocaleString("en-IN", { maximumFractionDigits: d })}`;
 const pct = (v) => (v == null ? "—" : `${v > 0 ? "+" : ""}${Number(v).toFixed(2)}%`);
-const BASIS_LABEL = { equity_stcg: "STCG", equity_ltcg: "LTCG", slab: "Slab", debt_ltcg: "LTCG (debt)" };
+const BASIS_LABEL = { equity_stcg: "STCG", equity_ltcg: "LTCG", slab: "Slab", debt_ltcg: "LTCG (debt)", unknown_period: "Period unknown" };
 
 export default function LedgerInsights({ holdingId, refreshKey = 0 }) {
   const [data, setData] = useState(null);
@@ -78,7 +78,7 @@ export default function LedgerInsights({ holdingId, refreshKey = 0 }) {
             <tbody>
               {lots.open.map((l, i) => (
                 <tr key={i}>
-                  <td className="mono dim">{l.buy_date}{l.approx_cost ? " ≈" : ""}</td>
+                  <td className="mono dim">{l.buy_date}{l.approx_cost ? " ≈" : ""}{l.grandfathered && <span title={"Grandfathered: cost raised from " + inr(l.original_buy_price, 2) + " to the 31-Jan-2018 value"} style={{ marginLeft: 4, color: "#4caf9a", cursor: "help" }}>GF</span>}{l.needs_fmv && <span title="Bought before 31-Jan-2018: add that day's price for grandfathering (cost may be understated)" style={{ marginLeft: 4, color: "#c9a84c", cursor: "help" }}>FMV?</span>}</td>
                   <td className="r mono">{Number(l.units).toLocaleString("en-IN", { maximumFractionDigits: 3 })}</td>
                   <td className="r mono dim">{inr(l.buy_price, 2)}</td>
                   <td className="r mono" style={{ color: gainColor(l.gain) }}>{inr(l.gain)}</td>

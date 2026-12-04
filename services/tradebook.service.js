@@ -10,16 +10,20 @@
 import { randomUUID } from "crypto";
 import { supabase } from "../lib/db.js";
 import { fetchAll } from "../lib/utils.js";
+import { normalizeCsv } from "./importMapping.service.js";
+import { confirmedActions } from "./corporateActions.service.js";
+import { actionsFor } from "../lib/corporateActions.js";
 import { parseTradebook, aggregateFills, planTradebookImport } from "../lib/tradebook.js";
 
 const txnId = () => "t_" + randomUUID().replace(/-/g, "").slice(0, 16);
 const EQUITY_TYPES = ["IN_STOCK", "IN_ETF"];
 const bad = (msg, status = 400) => { const e = new Error(msg); e.status = status; return e; };
+const holdingOptions = (hs) => hs.slice(0, 300).map((h) => ({ id: h.id, name: h.name, ticker: h.ticker, member_id: h.member_id }));
 const chunk = (arr, n) => Array.from({ length: Math.ceil(arr.length / n) }, (_, i) => arr.slice(i * n, i * n + n));
 
 async function loadHoldings(userId) {
   let { data, error } = await supabase.from("holdings")
-    .select("id, name, type, ticker, isin, scheme_code, units, member_id, holding_status")
+    .select("id, name, type, ticker, isin, scheme_code, units, member_id, holding_status, source_date")
     .eq("user_id", userId).in("type", EQUITY_TYPES);
   if (error) {   // isin / holding_status columns arrive with migration 0029
     ({ data, error } = await supabase.from("holdings")
@@ -41,8 +45,11 @@ async function loadLedger(userId, holdingIds) {
   return out;
 }
 
-async function prepare(userId, csv, memberId) {
+async function prepare(userId, csv, opts = {}) {
+  const { memberId = null, mapping = null, saveAsTemplate = false, resolutions = {} } = opts;
   if (!csv || !String(csv).trim()) throw bad("The file is empty");
+  const norm = await normalizeCsv(userId, csv, "tradebook", { mapping, saveAsTemplate });
+  csv = norm.csv;
   const parsed = parseTradebook(csv);
   if (!parsed.fills.length) {
     throw bad(parsed.warnings[0] || "No buy/sell trades found in this file");
@@ -50,11 +57,15 @@ async function prepare(userId, csv, memberId) {
   const orders = aggregateFills(parsed.fills);
   const holdings = await loadHoldings(userId);
   const ledger = await loadLedger(userId, holdings.map((h) => h.id));
-  const plan = planTradebookImport({ orders, holdings, existingTxns: ledger, memberId: memberId || null });
+  const allActions = await confirmedActions(userId);
+  const actionsByHolding = allActions.length ? Object.fromEntries(holdings.map((h) => [h.id, actionsFor(h, allActions)]).filter(([, a]) => a.length)) : {};
+  const plan = planTradebookImport({ orders, holdings, existingTxns: ledger, memberId: memberId || null, resolutions, actionsByHolding });
   const dates = parsed.fills.map((f) => f.date).sort();
   return {
     parsed, orders, plan,
     meta: {
+      mapped_via: norm.via, template_saved: !!norm.saved,
+      holding_options: holdingOptions(holdings),
       broker: parsed.broker, fills: parsed.fills.length, skipped_rows: parsed.skipped,
       period: { from: dates[0], to: dates[dates.length - 1] },
       warnings: parsed.warnings.slice(0, 20),
@@ -77,13 +88,13 @@ function summarise(plan) {
   };
 }
 
-export async function preview(userId, { csv, memberId }) {
-  const { plan, meta } = await prepare(userId, csv, memberId);
+export async function preview(userId, { csv, ...opts }) {
+  const { plan, meta } = await prepare(userId, csv, opts);
   return { ok: true, ...meta, summary: summarise(plan), symbols: plan.symbols };
 }
 
-export async function commit(userId, { csv, memberId, filename }) {
-  const { plan, meta, parsed } = await prepare(userId, csv, memberId);
+export async function commit(userId, { csv, filename, ...opts }) {
+  const { plan, meta, parsed } = await prepare(userId, csv, opts);
   const importId = "tb_" + randomUUID().replace(/-/g, "").slice(0, 12);
 
   const rows = plan.inserts.map((t) => ({

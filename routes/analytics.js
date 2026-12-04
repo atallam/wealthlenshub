@@ -13,6 +13,7 @@
  * (purchase_value on start_date) and are flagged basis:"estimated"; they are
  * excluded from pooled XIRR so one guess can't distort the family number.
  */
+import { grandfatherOpts } from "../services/grandfather.service.js";
 import { Router } from "express";
 import { auth, sendError } from "../lib/auth.js";
 import { assertOwnsHolding } from "../lib/guards.js";
@@ -113,7 +114,7 @@ router.get("/holdings/:id", auth, async (req, res) => {
 
     const stats = txns.length ? ledgerStats(txns, cv, today) : null;
     // All-time lots: FY window wide open so every realized lot is returned.
-    const { realized, unrealized } = computeGains(txns, "1900-01-01", "2999-12-31", price, { assetClass: h.asset_class });
+    const { realized, unrealized } = computeGains(txns, "1900-01-01", "2999-12-31", price, { assetClass: h.asset_class, grandfather: await grandfatherOpts(req.user.id, h) });
     const openLots = unrealized.map((l) => ({ ...l, value: l.units * l.current_price, cost: l.units * l.buy_price }));
     const ltcgUnits = openLots.filter((l) => l.is_ltcg).reduce((s, l) => s + l.units, 0);
     const totalUnits = openLots.reduce((s, l) => s + l.units, 0);

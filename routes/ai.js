@@ -10,6 +10,7 @@
  *   { type:"error",            error:"..." }
  */
 
+import { grandfatherOpts } from "../services/grandfather.service.js";
 import { Router }    from "express";
 import rateLimit, { ipKeyGenerator } from "express-rate-limit";
 import { auth, sendError } from "../lib/auth.js";
@@ -227,7 +228,7 @@ async function execTool(name, input, userId) {
         // Shared FIFO math (lib/tax.js) — aggregate realized rows across holdings.
         const realizedAll = [];
         for (const h of holdings) {
-          const { realized } = computeGains(txnMap[h.id] || [], start, end, 0);
+          const { realized } = computeGains(txnMap[h.id] || [], start, end, 0, { assetClass: h.asset_class, grandfather: await grandfatherOpts(userId, h) });
           realizedAll.push(...realized);
         }
         const s = summarizeRealized(realizedAll);

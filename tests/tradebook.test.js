@@ -152,4 +152,13 @@ describe("planTradebookImport", () => {
     expect(picked.symbols[0].holding.id).toBe("b");
     expect(picked.inserts.every((t) => t.holding_id === "b")).toBe(true);
   });
+
+  it("compares units as of the CAS date: later trades don't make the stock look over-held", () => {
+    // CAS (as of 2024-02-01) shows the 10 bought in January; the SELL of 3 on 2024-06-10 is newer than the statement.
+    const plan = planTradebookImport({ orders: orders(), holdings: [holding({ units: 10, source_date: "2024-02-01" })], existingTxns: [] });
+    expect(plan.symbols[0]).toMatchObject({ reconcile: "explained", ledger_units: 10, as_of: "2024-02-01", after_statement_orders: 1 });
+    // Without the as-of date the later SELL would make the same position look short (7 of 10 units).
+    const noDate = planTradebookImport({ orders: orders(), holdings: [holding({ units: 10 })], existingTxns: [] });
+    expect(noDate.symbols[0].reconcile).toBe("gap");
+  });
 });

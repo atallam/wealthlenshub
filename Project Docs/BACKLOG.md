@@ -15,6 +15,8 @@
 > September 2026: Six items added following a backlog brainstorm — P1 Item 4 (AI Concall Chat via Advisor tool-use), P2-4..P2-6 (YouTube transcript fallback, News-to-Portfolio Impact Agent, Weekly Portfolio Copilot digest), P3 Items 10-11 (LangGraph Portfolio Advisor Agent, Multi-user Goal Tracker).
 > November 2026: Backlog cleaned to match the codebase. Removed items whose features no longer exist (Gmail CAS auto-import and its polling/job-store items, GitHub Actions cron alerting — the scheduled jobs and `routes/cron.js` were removed in Oct 2026). Moved CSP headers and the Advisor concall tools to Completed. Portfolio sharing, the Watchlist tab and the Tax tab were also removed from the product. Items below that mention cron, Watchlist, sharing or Kite/Breeze in the Completed section are historical.
 
+> December 2026: Generic Indian cost-basis resolution shipped (phases 0–6, see Completed). Remaining follow-ups added as P1-3; P3 Item 8 (Broker-Native Ledger Reconciliation) is partly delivered by contract-note extraction.
+
 ---
 
 ## 🟠 P1 — High Value / Near-term
@@ -29,6 +31,16 @@ Users manually log every monthly SIP transaction. A recurring-transaction templa
 Export a per-member and consolidated LTCG/STCG summary as a multi-sheet Excel workbook formatted for CA filing — including grandfathering calculations and a summary row matching ITR Schedule 112A format.
 
 ---
+
+### P1-3 · Cost-basis follow-ups (from the Dec 2026 cost-basis work)
+Open items, in rough priority order:
+- **Fees in cost basis** — brokerage/STT/GST/stamp duty from contract notes are extracted (`services/contract_note_service.py` returns `charges`) but not yet allocated to trades. Allocate pro-rata to trade value and add to buy cost / subtract from sale proceeds behind a setting.
+- **Wire the contract-note UI** — `POST /api/contract-notes/extract` returns canonical tradebook CSV; add an "Upload contract note (PDF)" option to the import modal that sends the CSV through the existing tradebook preview/commit. Needs real broker PDFs to tune header aliases (extractor is layout-agnostic but only self-tested on synthetic tables; scanned notes unsupported).
+- **Closed positions** — attach tradebook SELLs to exited/closed holdings so realised gains reach the Tax tab for stocks no longer held.
+- **Grandfathering FMV data** — the 31-Jan-2018 FMV is entered per ISIN via `/api/grandfather`; add a UI to enter/confirm it and a bulk loader (exchange bhavcopy for stocks, AMFI for funds). Have a CA verify the rule for your cases (equity MFs, bonus/rights shares).
+- **`.xls` tradebooks** — only `.xlsx`/`.csv` are read (the repo uses exceljs); needs a separate reader.
+- **Opening rows without a buy date** — currently treated as approximate-date; consider marking "period unknown" like average-cost lots.
+- **Corporate-action data source** — Yahoo split events are suggestions only and unverified for NSE/BSE; confirm coverage or add an exchange source. Demergers, rights issues and mergers are not modelled.
 
 ## 🟡 P2 — Medium Priority
 
@@ -67,7 +79,7 @@ Explore whether the Setu AA or UMANG integration can auto-pull EPF balance and p
 High-net-worth users may hold AIF or PMS products. Model these as a new asset type with quarterly NAV updates and benchmark comparison.
 
 ### 8. Broker-Native Ledger Reconciliation
-Compare transactions recorded in WealthLens Hub against broker contract note PDFs to surface discrepancies — missing trades, price differences, or quantity mismatches.
+*(Extraction half shipped Dec 2026 — see P1-3; the discrepancy-report UI remains.)* Compare transactions recorded in WealthLens Hub against broker contract note PDFs to surface discrepancies — missing trades, price differences, or quantity mismatches.
 
 ### 9. Collaborative Budget (Shared Budget View)
 Portfolio sharing was removed in Oct 2026 (see `migrations/0011_drop_portfolio_sharing.sql`); the Family Budget already attributes spend per family member. A true multi-login shared budget would need a new sharing model so couples or families can view, categorise, and annotate joint expenses together.
@@ -119,6 +131,16 @@ XIRR captures the aggregate effect of SIPs but there is no breakdown showing whi
 ## ✅ Completed (Reference)
 
 > These are shipped and live — do not re-add to the active backlog.
+
+### Generic Indian Cost-Basis Resolution (Dec 2026)
+- ✅ **Phase 0 — as-of reconcile**: tradebook vs depository holdings compared at the statement date, so a newer tradebook no longer looks like a gap.
+- ✅ **Phase 1 — broker holdings statement import** (avg cost): `lib/holdingsStatement.js`, `/api/holdings-statement`; one `BROKER_AVG` lot per holding for units the ledger does not explain; holding period marked unknown (excluded from STCG/LTCG, shown as "Period unknown").
+- ✅ **Phase 2 — Cost-basis health panel** on Holdings (exact / approximate / unknown, with fix actions).
+- ✅ **Phase 3 — LLM-assisted column mapping** for any broker layout: only headers + masked sample rows go to Claude; mapping rewritten to canonical CSV; templates remembered by header fingerprint (`import_templates`, migration 0036); manual mapping step in the import modal; ambiguous stocks resolvable by the user.
+- ✅ **Phase 4 — corporate actions** (`corporate_actions`, migration 0037): splits and bonus issues applied at read time (reversible); fetched events are suggestions the user classifies; Splits & bonus modal.
+- ✅ **Phase 5 — grandfathering** (`grandfather_fmv`, migration 0038): cost = max(actual, min(FMV 31-Jan-2018, sale price)) for exact-dated pre-2018 equity lots; lots lacking an FMV are flagged. Needs user-supplied FMVs.
+- ✅ **Phase 6 — contract-note extraction** (Python `services/contract_note_service.py`, `/api/contract-notes/extract`): header-keyword table detection, no per-broker templates; output feeds the tradebook pipeline. UI and fee allocation pending (P1-3).
+- Migrations to run: `0036`, `0037`, `0038`. `ANTHROPIC_KEY` powers mapping suggestions; `pdfplumber` is needed for contract notes.
 
 ### Quality, Security & Structure (Oct–Nov 2026)
 - ✅ **Two code audits** (`AUDIT_2026-11.md`): dependency triage (27 → 1 advisory), route auth sweep, two-user ownership tests, upload/analysis rate limits, body validation (zod, log mode), ownership guards on all update-by-id writes, delete-account flow, CSP in report-only mode with `/csp-report`.

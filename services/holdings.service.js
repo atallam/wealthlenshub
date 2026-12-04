@@ -6,6 +6,7 @@
 import { randomUUID } from "crypto";
 import { supabase } from "../lib/db.js";
 import { sanitizeDates, enrichHoldings } from "../lib/holdings-utils.js";
+import { confirmedActions, adjustHoldingTxns } from "./corporateActions.service.js";
 import { indianStockPrice } from "../lib/prices.js";
 import { holdingSchema, validateRows } from "../lib/validate.js";
 import { takeSnapshot } from "../lib/snapshot.js";
@@ -74,6 +75,9 @@ export async function list(userId) {
     if (error) ({ data, error } = await q(BASIC, false, false));
   }
   if (error) throw new Error(error.message);
+  // Confirmed splits / bonus issues re-express older trades in today's units (read-time only; rows in the DB are untouched).
+  const actions = await confirmedActions(userId);
+  if (actions.length) data = (data || []).map((h) => ({ ...h, transactions: adjustHoldingTxns(h, h.transactions || [], actions) }));
   return enrichHoldings(data).map((h) =>
     h.type === "MF"
       ? { ...h, ...computeSipFields(h.transactions || []) }

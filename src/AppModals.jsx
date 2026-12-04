@@ -98,6 +98,7 @@ export default function AppModals({ toast, theme, setTheme, user, setSelMember, 
       {/* ── Broker tradebook import ──────────────────────────────── */}
       {showTradebook && (
         <TradebookImportModal
+          initialKind={showTradebook === 'statement' ? 'statement' : 'tradebook'}
           members={members}
           api={api}
           onClose={() => setShowTradebook(false)}

@@ -15,7 +15,7 @@ not run yet (the Supabase SQL Editor's history is the record).
 6. `fx_rate_migration.sql` - drops the stale default on `usd_inr_rate`.
 7. `security_migration.sql` - enables RLS on all user-data tables, `import_logs`.
 8. `keepalive_migration.sql` - keep-alive RPC (stops the free Supabase project pausing).
-9. The numbered files `0009` ... `0035`, in order (table below).
+9. The numbered files `0009` ... `0038`, in order (table below).
 
 ## Numbered migrations
 
@@ -53,6 +53,9 @@ other, so either order works.
 | 0033 | `0033_budget_transaction_splits.sql` | Split transactions between family members. |
 | 0034 | `0034_cas_multi_statement.sql` | Multi-statement CAS import. After 0031. |
 | 0035 | `0035_cas_retire_overlap.sql` | "Keep newest only" for a fund listed by two depositories. After 0034. |
+| 0036 | `0036_import_templates.sql` | Remembered column mappings for broker files with an unrecognised layout (tradebook / holdings statement). Optional: without it the user maps columns each time. |
+| 0037 | `0037_corporate_actions.sql` | Splits and bonus issues applied to the lot engine at read time (suggested vs confirmed). Optional: without it nothing is adjusted. |
+| 0038 | `0038_grandfather_fmv.sql` | 31-Jan-2018 FMV per ISIN for grandfathering long-term equity gains. Optional: without it, pre-2018 lots are flagged "needs FMV". |
 
 `tests/migrationsDocs.test.js` fails if a `.sql` file is added here without a row above, or a row
 points at a file that does not exist.

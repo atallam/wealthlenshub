@@ -7,6 +7,7 @@
 import { supabase } from "../lib/db.js";
 import { fetchAll } from "../lib/utils.js";
 
+import { adjustLedgerMap } from "./corporateActions.service.js";
 /**
  * The user's live holdings, shaped for the advisor tools.
  * Reads `*` on purpose: this used to select invested_value / member_name / symbol,
@@ -67,16 +68,16 @@ export async function getGoalsData(userId) {
 /** Equity/MF holdings + their transactions, for the tax-summary tool's FIFO math. */
 export async function getTaxSummaryData(userId) {
   const { data: holdings } = await supabase
-    .from("holdings").select("id, name, type").eq("user_id", userId)
+    .from("holdings").select("id, name, type, asset_class").eq("user_id", userId)
     .in("type", ["IN_STOCK", "IN_ETF", "MF"]);
   if (!holdings?.length) return { holdings: [], txnMap: {} };
   const txns = await fetchAll(() => supabase
-    .from("transactions").select("id, holding_id, txn_type, units, price, txn_date")
+    .from("transactions").select("id, holding_id, txn_type, units, price, txn_date, source_type")
     .eq("user_id", userId)
     .in("holding_id", holdings.map(h => h.id)));
   const txnMap = {};
   for (const t of (txns || [])) (txnMap[t.holding_id] ||= []).push(t);
-  return { holdings, txnMap };
+  return { holdings, txnMap: await adjustLedgerMap(userId, txnMap) };
 }
 
 export async function getBudgetTransactionsData(userId, sinceStr) {

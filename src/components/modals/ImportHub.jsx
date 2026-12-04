@@ -27,6 +27,7 @@ const SECTIONS = [
     items: [
       { key: 'cas',    icon: '📄', title: 'NSDL / CDSL CAS',     desc: 'Import all mutual funds & demat holdings from your CAS PDF' },
       { key: 'tradebook', icon: '🧾', title: 'Broker Tradebook', desc: 'Add the real buy price & date of your stocks from a Zerodha / Groww / Upstox tradebook' },
+      { key: 'statement', icon: '📊', title: 'Broker Holdings (avg cost)', desc: 'Quickest cost basis: upload your broker holdings file — average price per stock, no dates needed' },
       { key: 'fd',     icon: '🏦', title: 'Fixed Deposit (FD)',  desc: 'Scan certificate with AI vision or enter details manually' },
       { key: 'setu',   icon: '🔗', title: 'Account Aggregator',  desc: 'RBI-regulated · fetch bank balances, FD, MF & stocks via Setu AA' },
     ],

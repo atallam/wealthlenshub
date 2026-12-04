@@ -66,6 +66,9 @@ XIRR from the transaction ledger where possible, then CAGR, then simple return. 
 - **Concall analysis** — fetch the latest earnings-call transcript (NSE, BSE, Screener, Tickertape, then Motley Fool; US stocks try API Ninjas and EarningsCalls.dev first when keys are set) and get an AI summary with a signal and score, plus a quarter-on-quarter trend
 - **Mutual fund overlap** — appears with two or more funds and shows shared stocks pairwise
 
+### 2f-1. Cost-basis health & corporate actions
+A panel on Holdings shows which Indian holdings have exact, approximate or unknown cost and how to fix each. **Splits & bonus** records corporate actions (fetched events are suggestions you classify) so old trades match today's units; they are applied at read time and can be removed. Pre-31-Jan-2018 equity lots use grandfathered cost once that day's price is entered (`/api/grandfather`); lots without it show "FMV?".
+
 ### 2g. Stale-data nudges
 Manual holdings are flagged when they pass a per-type threshold (FD / PPF / EPF 90 days, real estate 180, cash 14, insurance 365, other 60 — configurable in Settings). An amber banner offers a one-click filter. Scheduled email nudges were removed with the cron jobs.
 
@@ -147,7 +150,9 @@ Opened from the header and the Holdings tab. Sources:
 | Group | Source | Notes |
 |---|---|---|
 | India | **NSDL / CDSL CAS** | PAN-protected PDF read with `casparser`. Imports are keyed and atomic, support multi-statement files and let you keep only the newest of a fund held at two depositories. Demat ETFs are classified as ETFs, and fund names and NAVs come from AMFI |
-| India | **Broker tradebook** | Transaction history |
+| India | **Broker tradebook** | Transaction history. Any broker layout: known column names are read directly, otherwise columns are mapped (AI-suggested from headers + masked samples, or by hand) and the layout is remembered. Reconciles against the CAS as of its statement date; stocks it cannot match can be resolved by hand |
+| India | **Broker holdings (avg cost)** | Average-cost statement from any broker; fills cost for units the ledger does not explain. Holding period is marked unknown (kept out of STCG/LTCG) |
+| India | **Contract note (PDF)** | Extraction service (`/api/contract-notes/extract`) turns a contract note into tradebook rows; import-modal UI and fee allocation pending |
 | India | **Fixed deposit** | Manual or AI scan |
 | India | **Account Aggregator (Setu)** | RBI consent flow for bank and investment data |
 | US / Global | **SnapTrade** | Read-only brokerage sync including 401(k); each sync replaces that account's positions atomically |

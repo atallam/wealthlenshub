@@ -7,6 +7,7 @@ import { supabase } from "../lib/db.js";
 import { assertOwnsHolding } from "../lib/guards.js";
 import { buildLots } from "../lib/lots.js";
 
+import { confirmedActions, adjustHoldingTxns } from "./corporateActions.service.js";
 const txnId = () => "t_" + randomUUID().replace(/-/g, "").slice(0, 16);
 
 /** Transactions for one holding, newest first, scoped to the user. */
@@ -112,7 +113,7 @@ export async function setCostBasis(userId, body) {
   await assertOwnsHolding(userId, holding_id);
 
   const { data: h, error: hErr } = await supabase.from("holdings")
-    .select("id, units, start_date, created_at").eq("id", holding_id).eq("user_id", userId).single();
+    .select("id, units, start_date, created_at, ticker, isin").eq("id", holding_id).eq("user_id", userId).single();
   if (hErr || !h) throw bad("Holding not found");
 
   const { data: rows, error: tErr } = await supabase.from("transactions")
@@ -124,7 +125,7 @@ export async function setCostBasis(userId, body) {
   const existing = (rows || []).find((t) => t.external_key === key);
   // Units the rest of the ledger already explains (excluding our own previous estimate).
   const others = (rows || []).filter((t) => t.external_key !== key);
-  const covered = buildLots(others).netUnits;
+  const covered = buildLots(adjustHoldingTxns(h, others, await confirmedActions(userId))).netUnits;
 
   const held = Number(h.units) || 0;
   const units = body?.units !== undefined && body.units !== "" ? Number(body.units) : +(held - covered).toFixed(6);

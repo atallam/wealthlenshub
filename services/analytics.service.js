@@ -7,6 +7,7 @@
 import { supabase } from "../lib/db.js";
 import { fetchAll } from "../lib/utils.js";
 
+import { adjustLedgerMap } from "./corporateActions.service.js";
 const ACTIVE = "holding_status.is.null,holding_status.neq.exited";
 const NOT_CLOSED = "maturity_status.is.null,maturity_status.neq.closed";
 const LEDGER_TYPES = new Set(["IN_STOCK", "IN_ETF", "MF", "US_STOCK", "US_ETF", "CRYPTO"]);
@@ -30,7 +31,7 @@ export async function loadLedger(userId, holdingIds) {
     .eq("user_id", userId).in("holding_id", holdingIds).order("txn_date", { ascending: true }));
   const map = {};
   for (const t of data || []) (map[t.holding_id] ||= []).push(t);
-  return map;
+  return adjustLedgerMap(userId, map);   // confirmed splits / bonus issues, read-time
 }
 
 /** Single holding, scoped to the caller, with the fields /holdings/:id needs. */

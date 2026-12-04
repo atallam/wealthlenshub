@@ -66,6 +66,7 @@ function openMemberModal(memberId) {
     switch (key) {
       case 'cas':       casImport.setCasModal(true); break;
       case 'tradebook': setShowTradebook(true); break;
+      case 'statement': setShowTradebook('statement'); break;   // same modal, holdings-statement mode
       case 'fd':        setForm(p => ({ ...p, type: 'FD' })); setModal('add'); break;
       case 'snaptrade': setShowSnapTrade(true); break;
       case 'csv':       setModal('import'); break;
